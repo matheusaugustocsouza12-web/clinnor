@@ -1,5 +1,5 @@
 (function () {
-  class AnaAgent {
+  class SecretariaAgent {
     constructor(clinicName) {
       this.clinicName = clinicName || 'Clínica Lumina';
       this.reset();
@@ -192,5 +192,6 @@
     }
   }
 
-  window.BrainMedAnaAgent = AnaAgent;
+  window.SecretariaAgent = SecretariaAgent;
+  window.BrainMedAnaAgent = SecretariaAgent;
 })();

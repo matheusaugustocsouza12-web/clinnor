@@ -1,79 +1,73 @@
-<<<<<<< HEAD
-# BrainMed
+# CLINNOR
 
-O BrainMed possui uma interface estática em `index.html` e uma API Node.js/PostgreSQL para integração real com WhatsApp, Instagram, usuários da equipe, conversas, transferências humanas e agendamentos.
+SaaS de gestão clínica com interface estática em `index.html`, API Express e PostgreSQL.
 
-## Executar localmente
+## Configuração local
 
-1. Instale o PostgreSQL e crie o banco `brainmed`.
-2. Copie `.env.example` para `.env` e configure banco, JWT e credenciais da Meta.
-3. Instale e migre:
-   ```bash
-   npm install
-   npm run migrate
-   npm run seed
-   npm start
+1. Instale Node.js e PostgreSQL; crie o banco usado pela aplicação.
+2. Copie `.env.example` para `.env` e configure `DATABASE_URL`, `JWT_SECRET` (mínimo 32 caracteres) e `CORS_ORIGINS`.
+3. Configure `INTEGRATION_ENCRYPTION_KEY` com uma chave aleatória de 32 bytes codificada em Base64:
+   ```sh
+   openssl rand -base64 32
    ```
-4. Sirva o front-end separadamente, por exemplo com `python3 -m http.server 4173`.
+4. Revise as migrações e confirme o estado do banco com backup antes de executar qualquer comando de migração. As migrações `001` e `002` não são executadas pelo runner.
+5. Inicie a API (`npm start`) e sirva a raiz do projeto, por exemplo `python3 -m http.server 4173`.
 
-## Meta/WhatsApp/Instagram
+O front-end usa `http://localhost:3000` como API padrão. Para outra URL, defina `data-api-url` no `body` ou `brainmed-api-url` no armazenamento local do navegador.
 
-Configure o webhook HTTPS apontando para:
+## Isolamento e integrações
 
-```
-https://SEU-DOMINIO/webhooks/meta
-```
+As APIs autenticadas derivam `clinic_id` da sessão, não do corpo da requisição. Tokens Meta são cadastrados por clínica na API e armazenados criptografados. Configure `META_APP_SECRET` para validar a assinatura dos webhooks e `META_VERIFY_TOKEN` para a verificação inicial da Meta; sem esses valores, o webhook não aceita tráfego não validado.
 
-Preencha:
+`CORS_ORIGINS` é uma lista separada por vírgulas dos domínios autorizados, sem barra final. Em produção, configure os domínios reais do front-end e não use curingas.
 
-- `META_VERIFY_TOKEN`: mesmo valor configurado no App Meta.
-- `META_APP_SECRET`: validação HMAC dos webhooks.
-- `META_ACCESS_TOKEN`: token permanente ou de longa duração.
-- `WHATSAPP_PHONE_NUMBER_ID`.
+### Secretaria virtual no WhatsApp
 
-Para respostas humanizadas por IA, configure opcionalmente:
+Depois de revisar e aplicar as migrações `011` e `012`, a Secretaria pode consultar a agenda real (horários comerciais das 9h às 17h), pedir confirmação explícita antes de gravar, cancelar e remarcar agendamentos vinculados ao contato/conversa. Uma remarcação só cancela o horário antigo se a gravação do novo horário for concluída na mesma transação. Registros ficam como `pending` até a confirmação da clínica.
 
-- `OPENAI_API_KEY`: ativa respostas contextuais da Ana.
-- `OPENAI_MODEL`: modelo da Ana; o padrão é `gpt-4.1-mini`.
+Administradores cadastram respostas confirmadas em **Configurações > Secretaria virtual > Perguntas frequentes**, uma por linha no formato `Pergunta | resposta`. Quando a resposta não tem correspondência cadastrada, a conversa é encaminhada para a fila humana; a Secretaria não deve improvisar informações da clínica.
 
-Sem a chave da OpenAI, a Ana continua funcionando com respostas humanas locais e fluxos seguros.
-- `INSTAGRAM_PAGE_ID` ou configuração equivalente da conta profissional.
+Mídias autorizadas podem ser cadastradas na mesma tela. O administrador precisa confirmar autorização de compartilhamento; imagens de antes/depois são recusadas pela configuração e não são enviadas automaticamente. Áudios recebidos são transcritos e respostas em áudio são geradas somente quando apropriado, mantendo texto para dados de agenda. Esses dois fluxos usam `OPENAI_API_KEY` já usado pela integração da Secretaria; sem a chave, a conversa continua por texto. Transcrições e respostas processadas podem conter dados pessoais: configure e use o provedor conforme as políticas de privacidade da clínica.
 
-Para WhatsApp, assine o webhook de mensagens. Para Instagram, assine `messages`, além de conectar a conta profissional ao App Meta.
+Teste os fluxos locais com `node --test test/ana-agent.test.js test/ana-workflow.test.js`. A integração de ponta a ponta requer credenciais Meta válidas, chave OpenAI para voz, banco migrado, pelo menos um serviço/profissional ativo e agendamentos vinculados à conversa para remarcação/cancelamento.
 
-## Teste completo do WhatsApp e Instagram
+Pagamentos são registrados manualmente por usuário autenticado e ficam auditados; emitir uma cobrança não significa que ela foi paga. O sistema não afirma confirmação automática de um provedor.
 
-1. Crie um App Meta do tipo **Negócios** no painel de Desenvolvedores da Meta.
-2. Configure PostgreSQL, execute as migrations e inicie o servidor HTTPS público do BrainMed na porta 3000.
-3. Para testar localmente, instale o ngrok e execute:
-   ```bash
-   ngrok http 3000
-   ```
-4. No App Meta, adicione os produtos **WhatsApp** e **Instagram/Messenger**.
-5. Em Configuração do webhook, informe:
-   - URL: `https://SEU-ENDERECO-NGROK/webhooks/meta`
-   - Token de verificação: o mesmo valor de `META_VERIFY_TOKEN`
-6. Assine os campos `messages` e confirme o webhook.
-7. Preencha `.env` com o ID do número do WhatsApp, o Page ID da conta Instagram profissional, o token de acesso e o App Secret.
-8. Envie uma mensagem pelo número de teste do WhatsApp e por uma conta Instagram conectada à página.
-9. Confirme em `/api/conversations` que a origem está identificada como `whatsapp` ou `instagram` e que as mensagens foram persistidas.
+### Planos e acesso por clínica
 
-Observações:
-- O Meta exige HTTPS para o webhook.
-- O App deve estar em modo de desenvolvimento para testes com contas adicionadas como testers.
-- Para produção, submeta o App para revisão dos campos e permissões necessários.
+Os planos disponíveis são:
 
-## API
+| Plano | Valor mensal | Recursos |
+|---|---:|---|
+| **Básico** | R$ 197 | Dashboard, pacientes, agenda, financeiro e estoque. |
+| **Intermediário** | R$ 297 | Tudo do Básico, Secretaria, WhatsApp, Marketing, importação de históricos e Odontologia. |
+| **Master** | R$ 397 | Tudo do Intermediário e acesso completo aos recursos disponíveis. |
 
-- `POST /api/auth/login`
-- `GET /api/conversations`
-- `POST /api/conversations/:id/messages`
-- `POST /api/conversations/:id/assign`
-- `GET /api/availability?professionalId=...&date=YYYY-MM-DD`
-- `POST /api/appointments`
-- `PATCH /api/appointments/:id`
-- `GET/PUT /api/settings`
+A Odontologia está disponível nos planos **Intermediário e Master**.
 
-# Clinnor
+O acesso é verificado no backend. A migração `013_clinic_subscription_plans.sql` atribui **Master às clínicas existentes** para preservar seus acessos; clínicas criadas pelo auto cadastro começam no **Básico**. Clínicas criadas por outras ferramentas recebem Master por padrão até que um administrador da plataforma atribua outro plano.
 
-Plataforma SaaS para clínicas de estética e saúde.
+O plano atual pode ser consultado em `GET /api/plan`; `GET /api/plans` lista os níveis. Um usuário `platform_admin` pode mudar o plano de uma clínica com `PATCH /api/admin/clinics/:id/plan` e JSON `{"plan":"basic"}`, `{"plan":"intermediate"}` ou `{"plan":"master"}`. Não existe cobrança nem contratação automática integrada nesta versão; os valores mensais estão definidos no catálogo do produto. Não há cotas numéricas configuradas para Básico/Intermediário. No Master, não há cotas internas de usuários, registros ou funcionalidades; tarifas e limites impostos por provedores externos, como Meta/WhatsApp, continuam valendo.
+
+### Orçamentos
+
+Orçamentos são persistidos na tabela `clinic_quotes`, com listagem e atualização limitadas à clínica da sessão. A migração `014_clinic_quotes.sql` precisa estar aplicada para usar a aba **Estoque > Orçamentos**. WhatsApp e e-mail abrem o aplicativo do usuário com a mensagem preenchida; o envio só ocorre após confirmação manual. A aplicação não gera link público. Aprovar um orçamento atualiza seu status, mas não registra consumo no estoque; saídas devem ser lançadas em **Movimentações**.
+
+### Cadastro e acesso
+
+Na tela inicial, **Criar conta da clínica** cria atomicamente uma clínica, o primeiro usuário administrador e as configurações iniciais. A senha deve ter ao menos 10 caracteres; após o cadastro, a pessoa entra automaticamente na conta. Login e cadastro usam e-mail único no sistema. O token de sessão fica no navegador e a rota `GET /api/me` resolve clínica e usuário a partir do token, sem aceitar `clinic_id` fornecido pelo cliente. As rotas de dados mantêm filtros de clínica no servidor. A versão atual não implementa verificação de e-mail, recuperação de senha, MFA nem cobrança online; cadastre apenas em um ambiente com HTTPS e as migrações aplicadas.
+
+## Validação
+
+Execute os testes automatizados com `npm test`. Eles não conectam a banco real; valide migrações e integrações em ambiente controlado antes de produção. `GET /health` verifica apenas que o processo HTTP está ativo, não a conectividade com o banco.
+
+## Rotas principais
+
+- `POST /api/auth/login` e `GET /api/me`
+- `GET /api/dashboard`
+- `GET /api/clinic/patients` e rotas de pacientes, estoque e despesas sob `/api/clinic`
+- `GET/POST /api/clinic/quotes` e `PATCH /api/clinic/quotes/:id/status`
+- `GET/POST /api/charges` e endpoints de registro/reversão manual de pagamento
+- Rotas de integração Meta e Marketing > Templates
+- `GET /api/availability`, `POST /api/appointments` e `PATCH /api/appointments/:id`
+- `GET /api/plans`, `GET /api/plan` e atualização administrativa de plano por clínica

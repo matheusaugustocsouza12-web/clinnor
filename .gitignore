@@ -6,3 +6,8 @@ node_modules/
 .DS_Store
 dist/
 build/
+# Backups locais
+*.backup
+*.bak
+*.dump
+*.tar.gz

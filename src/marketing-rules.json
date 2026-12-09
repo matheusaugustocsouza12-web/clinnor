@@ -1,0 +1,42 @@
+{
+  "version": "1.0.0",
+  "reviewRequired": true,
+  "themes": [
+    "Educativo",
+    "Autoridade",
+    "Dicas",
+    "Pós-procedimento",
+    "Datas comemorativas",
+    "Depoimento",
+    "Bastidores",
+    "Reativação de pacientes"
+  ],
+  "formats": [
+    "Feed 1:1",
+    "Feed 4:5",
+    "Story 9:16",
+    "Carrossel"
+  ],
+  "prohibitedPatterns": [
+    "\\b(garant(?:ir|imos?|ia|ido|ida|em)|resultado garantido|milagre|sem risco|risco zero|resultado certo)\\b",
+    "\\b(antes e depois|antes/depois|antes-depois|sorteio de procedimento|procedimento grátis)\\b",
+    "\\b(desconto imperdível|promoção agressiva|últimas vagas hoje|resultado definitivo)\\b",
+    "\\bR\\$\\s?\\d|\\b\\d+\\s?%\\s?off\\b"
+  ],
+  "requirements": [
+    "Tom educativo, informativo, respeitoso e não sensacionalista.",
+    "Não prometer resultados, garantias, cura ou ausência de riscos.",
+    "Não sugerir imagens de antes e depois nem etapas de procedimentos.",
+    "Não anunciar preços, descontos agressivos ou sorteios de procedimentos.",
+    "Não inventar depoimentos; qualquer relato real exige autorização e revisão profissional.",
+    "Manter rodapé editável com {{nome_profissional}} e {{registro_profissional}}.",
+    "Exibir o aviso Revise antes de publicar nos templates."
+  ],
+  "campaignCalendar": [
+    { "month": 12, "campaign": "Natal, verão e festas — conteúdo informativo e hábitos de cuidado" },
+    { "month": 1, "campaign": "Ano novo e verão — rotina, prevenção e autocuidado responsável" },
+    { "month": 2, "campaign": "Retorno à rotina e cuidados preventivos" },
+    { "month": 10, "campaign": "Outubro Rosa e Dia do Cirurgião-Dentista no Brasil em 25 de outubro" },
+    { "month": 11, "campaign": "Novembro Azul — informação e conscientização responsável" }
+  ]
+}
