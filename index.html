@@ -928,7 +928,7 @@ input::placeholder,textarea::placeholder,.sb input::placeholder{color:#94A3B8;}
   </div></div>
 </div>
 
-<!-- ========== ANA SECRETARIA ========== -->
+<!-- ========== SECRETARIA ========== -->
 <div class="pg" id="p-conv">
   <div class="sh">
     <div><div class="st">Secretaria</div><div class="ss">Assistente virtual da clínica para atendimento, agendamento e encaminhamento</div></div>
@@ -2743,7 +2743,7 @@ async function sendAnaMessage(){
   if(!text)return;
   addAnaMessage(text,'client');
   input.value='';
-  if(!anaAgent) anaAgent=new window.BrainMedAnaAgent(configuredBusinessName());
+  if(!anaAgent) anaAgent=new window.SecretariaAgent(configuredBusinessName());
   const previousPhase=anaAgent.phase;
   const reply=anaAgent.respond(text);
   if(previousPhase==='name'&&anaAgent.phase==='options'){
@@ -2762,7 +2762,7 @@ function startAnaConversation(){
   const box=document.getElementById('ana-messages');
   if(box)box.innerHTML='';
   anaConversation={awaitingName:true,patientName:'',stage:'name'};
-  anaAgent=new window.BrainMedAnaAgent(configuredBusinessName());
+  anaAgent=new window.SecretariaAgent(configuredBusinessName());
   addAnaMessage(anaAgent.greeting());
   document.getElementById('ana-options').innerHTML='';
 }
@@ -2867,7 +2867,7 @@ document.getElementById('ana-wa-assume')?.addEventListener('click',()=>{
 });
 document.getElementById('ana-wa-return')?.addEventListener('click',()=>{
   anaHumanOwner=null;
-  document.getElementById('ana-wa-active-status').textContent='Atendimento devolvido à Ana';
+  document.getElementById('ana-wa-active-status').textContent='Atendimento devolvido à Secretaria';
   document.getElementById('ana-wa-assume').hidden=false;
   document.getElementById('ana-wa-return').hidden=true;
 });
